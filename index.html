@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Research PoC</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #04140a, #000503 65%);
+      color: #d6ffe8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    .glow {
+      position: absolute;
+      width: 450px;
+      height: 450px;
+      background: #00ff66;
+      filter: blur(160px);
+      opacity: 0.18;
+      top: -100px;
+      left: -100px;
+    }
+
+    .glow2 {
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      background: #003d1f;
+      filter: blur(150px);
+      opacity: 0.35;
+      bottom: -100px;
+      right: -100px;
+    }
+
+    .terminal-wrap {
+      position: relative;
+      z-index: 2;
+      width: 90%;
+      max-width: 850px;
+    }
+
+    .terminal-header {
+      background: #0a1510;
+      border: 1px solid #00ff66;
+      border-radius: 10px 10px 0 0;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+
+    .terminal-path {
+      color: #3a6b50;
+      font-size: 13px;
+      margin-left: 8px;
+    }
+
+    .card {
+      position: relative;
+      padding: 45px;
+      border-radius: 0 0 10px 10px;
+      background: rgba(2, 10, 6, 0.88);
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      border-top: none;
+      box-shadow: 0 0 60px rgba(0, 255, 102, 0.15);
+      text-align: center;
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 255, 102, 0.035) 0px,
+        rgba(0, 255, 102, 0.035) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 4px;
+      background: rgba(0, 255, 102, 0.08);
+      border: 1px solid rgba(0, 255, 102, 0.5);
+      color: #00ff66;
+      font-weight: bold;
+      margin-bottom: 25px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-size: 13px;
+    }
+
+    .cursor {
+      display: inline-block;
+      margin-left: 4px;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    h1 {
+      font-size: 52px;
+      margin-bottom: 15px;
+      color: #00ff66;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      text-shadow: 0 0 14px rgba(0, 255, 102, 0.5);
+      animation: glitch 5s infinite;
+    }
+
+    @keyframes glitch {
+      0%, 96%, 100% {
+        text-shadow: 0 0 14px rgba(0, 255, 102, 0.5);
+        transform: translate(0);
+      }
+      97% {
+        text-shadow: -2px 0 #ff007a, 2px 0 #00f5ff;
+        transform: translate(-1px, 1px);
+      }
+      98% {
+        text-shadow: 2px 0 #ff007a, -2px 0 #00f5ff;
+        transform: translate(1px, -1px);
+      }
+      99% {
+        text-shadow: 0 0 14px rgba(0, 255, 102, 0.5);
+        transform: translate(0);
+      }
+    }
+
+    h2 {
+      font-size: 24px;
+      margin-bottom: 22px;
+      color: #7dffb0;
+      letter-spacing: 1px;
+    }
+
+    .name {
+      color: #00ff99;
+      font-weight: bold;
+      text-shadow: 0 0 18px rgba(0, 255, 153, 0.8);
+    }
+
+    .desc {
+      font-size: 16px;
+      line-height: 1.7;
+      color: #5fae84;
+      margin-bottom: 30px;
+      max-width: 560px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .proof-box {
+      background: rgba(1, 10, 6, 0.85);
+      border: 1px solid rgba(0, 255, 102, 0.2);
+      border-radius: 6px;
+      padding: 20px;
+      text-align: left;
+      color: #7dffb0;
+      font-size: 14px;
+      line-height: 2;
+    }
+
+    .proof-box div {
+      display: flex;
+      gap: 8px;
+    }
+
+    .line-no {
+      color: #3a6b50;
+      flex-shrink: 0;
+    }
+
+    .proof-box span.label {
+      color: #00ff66;
+      font-weight: bold;
+      margin-right: 4px;
+    }
+
+    .footer {
+      margin-top: 24px;
+      color: #3a6b50;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="glow"></div>
+  <div class="glow2"></div>
+
+  <div class="terminal-wrap">
+    <div class="terminal-header">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span class="terminal-path">root@recon:~#</span>
+    </div>
+
+    <div class="card">
+      <div class="scanlines"></div>
+
+      <div class="content">
+        <div class="badge">Authorized security research PoC<span class="cursor">▋</span></div>
+
+        <h1>Subdomain Takeover</h1>
+
+        <h2>Security Research — <span class="name">M0ng3M0nk</span></h2>
+
+        <p class="desc">
+          This page is a harmless proof-of-concept created to validate a dangling
+          GitHub Pages DNS configuration during authorized security testing.
+        </p>
+
+        <div class="proof-box">
+          <div><span class="line-no">01&gt;</span><span class="label">PoC Status:</span> Successfully controlled via GitHub Pages</div>
+          <div><span class="line-no">02&gt;</span><span class="label">Impact:</span> Arbitrary content can be hosted on the trusted subdomain</div>
+          <div><span class="line-no">03&gt;</span><span class="label">Purpose:</span> Responsible disclosure and remediation support only</div>
+          <div><span class="line-no">04&gt;</span><span class="label">Action Required:</span> Remove dangling DNS record or properly verify/configure GitHub Pages</div>
+        </div>
+
+        <div class="footer">
+          No user data accessed • No malicious content hosted • Responsible disclosure only
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
